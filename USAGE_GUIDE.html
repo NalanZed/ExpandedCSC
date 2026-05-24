@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CSC Engine — Usage Guide</title>
+<style>
+  :root {
+    --bg: #fafafa;
+    --fg: #1a1a1a;
+    --code-bg: #f0f0f0;
+    --border: #e0e0e0;
+    --link: #1565c0;
+    --h1: #0d47a1;
+    --h2: #1a237e;
+    --h3: #283593;
+    --note-bg: #e3f2fd;
+    --note-border: #90caf9;
+    --warn-bg: #fff3e0;
+    --warn-border: #ffb74d;
+    --tbl-head: #eceff1;
+    --tbl-stripe: #f5f5f5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1e1e1e;
+      --fg: #d4d4d4;
+      --code-bg: #2a2a2a;
+      --border: #444;
+      --link: #64b5f6;
+      --h1: #90caf9;
+      --h2: #9fa8da;
+      --h3: #c5cae9;
+      --note-bg: #1a237e22;
+      --note-border: #283593;
+      --warn-bg: #3e272322;
+      --warn-border: #e65100;
+      --tbl-head: #2a2a2a;
+      --tbl-stripe: #252525;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.6;
+    color: var(--fg);
+    background: var(--bg);
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem;
+  }
+  h1 { font-size: 2rem; color: var(--h1); border-bottom: 3px solid var(--border); padding-bottom: 0.5rem; margin: 2rem 0 1rem; }
+  h1:first-child { margin-top: 0; }
+  h2 { font-size: 1.5rem; color: var(--h2); margin: 2rem 0 0.75rem; border-bottom: 1px solid var(--border); padding-bottom: 0.25rem; }
+  h3 { font-size: 1.15rem; color: var(--h3); margin: 1.5rem 0 0.5rem; }
+  p, li { margin: 0.5rem 0; }
+  ul, ol { padding-left: 1.5rem; }
+  a { color: var(--link); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font-family: "SF Mono", "Fira Code", "Fira Mono", Menlo, Consolas, monospace;
+    font-size: 0.88em;
+    background: var(--code-bg);
+    padding: 0.1em 0.35em;
+    border-radius: 3px;
+  }
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1rem 1.2rem;
+    overflow-x: auto;
+    font-size: 0.85em;
+    line-height: 1.5;
+    margin: 0.75rem 0;
+  }
+  pre code { background: none; padding: 0; border-radius: 0; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0.75rem 0 1.25rem;
+  }
+  th, td {
+    text-align: left;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid var(--border);
+  }
+  th { background: var(--tbl-head); font-weight: 600; }
+  tr:nth-child(even) td { background: var(--tbl-stripe); }
+  .note {
+    background: var(--note-bg);
+    border-left: 4px solid var(--note-border);
+    padding: 0.75rem 1rem;
+    margin: 0.75rem 0;
+    border-radius: 0 4px 4px 0;
+  }
+  .warn {
+    background: var(--warn-bg);
+    border-left: 4px solid var(--warn-border);
+    padding: 0.75rem 1rem;
+    margin: 0.75rem 0;
+    border-radius: 0 4px 4px 0;
+  }
+  .toc { background: var(--code-bg); border: 1px solid var(--border); border-radius: 6px; padding: 1rem 1.3rem; margin: 1rem 0; }
+  .toc ul { list-style: none; padding-left: 0; }
+  .toc li { margin: 0.3rem 0; }
+  .toc a { font-weight: 500; }
+  .tag {
+    display: inline-block;
+    font-size: 0.75em;
+    padding: 0.15em 0.5em;
+    border-radius: 3px;
+    margin-left: 0.3em;
+    font-weight: 600;
+    vertical-align: middle;
+  }
+  .tag-class { background: #c8e6c9; color: #2e7d32; }
+  .tag-func { background: #bbdefb; color: #1565c0; }
+  .tag-const { background: #f8bbd0; color: #ad1457; }
+  .tag-mod { background: #ffe0b2; color: #e65100; }
+  hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+</style>
+</head>
+<body>
+
+<h1>CSC Engine — Usage Guide</h1>
+
+<p>
+  <strong>CSC Engine</strong> is a standalone Python library for <em>Condition Sequence Coverage</em> (CSC)
+  test case generation. CSC is a coverage criterion that sits between branch coverage and full path
+  coverage — it systematically explores condition branches while avoiding path explosion through
+  ancestor-loop matching and infeasibility marking.
+</p>
+
+<p>
+  Version: <strong>0.1.0</strong> &nbsp;|&nbsp;
+  Python: <strong>3.10+</strong> &nbsp;|&nbsp;
+  Key Dependency: <strong>Z3 Solver 4.15.0+</strong>
+</p>
+
+<!-- ======================================================================== -->
+<div class="toc">
+<strong>Table of Contents</strong>
+<ul>
+  <li><a href="#quickstart">1. Quick Start</a></li>
+  <li><a href="#installation">2. Installation</a></li>
+  <li><a href="#core-concepts">3. Core Concepts</a></li>
+  <li><a href="#architecture">4. Architecture</a></li>
+  <li><a href="#api-reference">5. API Reference</a></li>
+  <li><a href="#workflows">6. Workflows</a></li>
+  <li><a href="#java-bridge">7. Java Instrumentation Bridge</a></li>
+  <li><a href="#z3-solving">8. Z3 Constraint Solving</a></li>
+  <li><a href="#visualization">9. CCT Visualization</a></li>
+  <li><a href="#configuration">10. Configuration Reference</a></li>
+  <li><a href="#examples">11. Complete Examples</a></li>
+  <li><a href="#cli-tool">12. CLI Tool: csc_tool.py</a>
+    <ul>
+      <li><a href="#cli-update">12.5 Updating After Code Changes</a></li>
+    </ul>
+  </li>
+  <li><a href="#faq">13. FAQ</a></li>
+</ul>
+</div>
+
+<!-- ======================================================================== -->
+<h2 id="quickstart">1. Quick Start</h2>
+
+<h3>1.1 All-in-One CLI (recommended)</h3>
+
+<p>Build the Java bridge JAR once, then run a single command for any Java file:</p>
+
+<pre><code># One-time: build the Java instrumentation bridge
+cd java_bridge &amp;&amp; mvn clean package &amp;&amp; cd ..
+
+# Generate test cases for any Java file
+python3 csc_tool.py path/to/MyClass.java
+
+# With options:
+python3 csc_tool.py MyClass.java --bootstrap "x=42" --max-iter 50 --output results.json
+python3 csc_tool.py MyClass.java --mode original          # Original CSC (no expansion)
+python3 csc_tool.py MyClass.java --no-auto-instrument     # Already instrumented</code></pre>
+
+<p>This single command auto-instruments the Java source, compiles it, runs the full CSC loop, and outputs all generated test cases with CCT visualization.</p>
+
+<h3>1.2 Python API (library usage)</h3>
+
+<p>Use the Python API directly to integrate CSC into your own tools:</p>
+
+<pre><code># Install
+pip install -e .
+
+# Python usage
+from csc_engine import CCT, Condition, ConditionResult, parse_path_info
+
+# Build a CCT from a program execution trace
+cct = CCT(use_bounded_range=True, range_bound=200)
+csc_path = [
+    "n &lt;= 1,False,!(n &lt;= 1),1",
+    "i &gt; 1,True,i &gt; 1,1",
+]
+cct.add_sequence(parse_path_info(csc_path), "tc_0")
+
+# Find the next uncovered branch
+var_types = {"n": "int", "return_value": "int"}
+target = cct.check_for_csc(var_types)
+if target:
+    pc = cct.construct_path_constraint(target)
+    print(f"Next branch path constraint: {pc}")
+
+# Visualize the tree
+cct.save_dot("cct.dot")  # renders cct.png if Graphviz is installed</code></pre>
+
+<!-- ======================================================================== -->
+<h2 id="installation">2. Installation</h2>
+
+<h3>2.1 Requirements</h3>
+<table>
+  <tr><th>Component</th><th>Version</th><th>Required?</th></tr>
+  <tr><td>Python</td><td>3.10 or later</td><td>Required</td></tr>
+  <tr><td>z3-solver</td><td>4.15.0 or later</td><td>Required</td></tr>
+  <tr><td>Java (JDK)</td><td>16 or later</td><td>Optional — only for Java bridge</td></tr>
+  <tr><td>Graphviz (dot)</td><td>any recent</td><td>Optional — for PNG visualization</td></tr>
+</table>
+
+<h3>2.2 Install from Source</h3>
+<pre><code>cd CSC_EXPANDED
+pip install -e .
+</code></pre>
+
+<p>The <code>-e</code> flag installs in editable mode — changes to the source are reflected immediately, useful during development.</p>
+
+<h3>2.3 Verify Installation</h3>
+<pre><code>python3 -c "import csc_engine; print(csc_engine.__all__)"
+
+# Run the test suite
+python3 tests/test_csc.py</code></pre>
+
+<!-- ======================================================================== -->
+<h2 id="core-concepts">3. Core Concepts</h2>
+
+<h3>3.1 Condition Sequence Coverage (CSC)</h3>
+
+<p>
+  CSC explores program paths by looking at the <em>sequence of conditions</em> evaluated along
+  each path. Unlike full path coverage (which can explode exponentially), CSC uses two stopping
+  rules to keep the problem tractable:
+</p>
+
+<ol>
+  <li>
+    <strong>Condition 1 — Ancestor-Loop Matching:</strong> Stop exploring a branch when an
+    <em>ancestor node</em> in the CCT has the same condition on the <em>opposite</em> side
+    already covered. This captures loop-like repetition without unbounded unrolling.
+  </li>
+  <li>
+    <strong>Rule 2 — Infeasibility Marking:</strong> When Z3 proves a path constraint is UNSAT,
+    mark the branch as infeasible (no input can reach it).
+  </li>
+</ol>
+
+<h3>3.2 Condition Case Tree (CCT)</h3>
+
+<p>
+  The CCT is a binary tree where:
+</p>
+<ul>
+  <li><strong>Internal nodes</strong> represent a program condition paired with a loop count <code>(condition_string, loop_count)</code>.</li>
+  <li><strong>Left child</strong> = the <strong>False</strong> branch of the condition.</li>
+  <li><strong>Right child</strong> = the <strong>True</strong> branch of the condition.</li>
+  <li><strong>Leaf nodes</strong> store test case identifiers (e.g. <code>"tc_0"</code>), infeasibility markers (<code>"X"</code>), or range-excluded markers. Leaf nodes also carry a <code>test_inputs</code> dict mapping each test case ID to its actual input values (e.g. <code>{"tc_0": {"x": 5}}</code>), shown in tree printouts and DOT visualizations.</li>
+  <li><strong>Truncated leaves</strong> appear when a condition's <code>loop_count</code> exceeds <code>MAX_LOOP_BOUND</code> (2). The remainder of the path is stored for potential promotion later.</li>
+</ul>
+
+<div class="note">
+  <strong>Key detail:</strong> <code>Condition.__eq__</code> and <code>__hash__</code> are based
+  <em>only</em> on <code>(condition_string, loop_count)</code>. The line number and input
+  constraint are excluded — this is what enables ancestor-loop matching to work correctly.
+</div>
+
+<h3>3.3 Original CSC vs. Expanded CSC</h3>
+
+<table>
+  <tr><th>Mode</th><th>Constructor</th><th>Behavior at Ancestor Match</th></tr>
+  <tr>
+    <td>Original CSC</td>
+    <td><code>CCT(use_bounded_range=False)</code></td>
+    <td>Always skip — strict Condition 1</td>
+  </tr>
+  <tr>
+    <td>Expanded CSC</td>
+    <td><code>CCT(use_bounded_range=True, range_bound=200)</code></td>
+    <td>Check bounded-range Z3 satisfiability first; explore if SAT, skip if UNSAT</td>
+  </tr>
+</table>
+
+<p>
+  Expanded CSC additionally checks whether <em>in-range</em> Z3 solutions exist
+  (<code>[-range_bound, range_bound]</code> for integer variables). This means loops can be
+  explored more thoroughly when values within the bounded range can distinguish new paths.
+</p>
+
+<h3>3.4 Key Data Classes</h3>
+
+<table>
+  <tr><th>Class</th><th>Role</th><th>Key Fields</th></tr>
+  <tr>
+    <td><code>Condition</code></td>
+    <td>Program condition in the CCT</td>
+    <td><code>condition_string</code>, <code>line_number</code>, <code>input_constraint</code>, <code>loop_count</code></td>
+  </tr>
+  <tr>
+    <td><code>ConditionResult</code></td>
+    <td>A condition paired with its boolean evaluation</td>
+    <td><code>condition: Condition</code>, <code>result: bool</code></td>
+  </tr>
+  <tr>
+    <td><code>Node</code></td>
+    <td>Tree node (internal or leaf)</td>
+    <td><code>is_leaf</code>, <code>left</code>, <code>right</code>, <code>condition</code>, <code>test_cases</code>, <code>test_inputs</code></td>
+  </tr>
+  <tr>
+    <td><code>Result</code></td>
+    <td>JSON-serializable operation result</td>
+    <td><code>status</code>, <code>counter_example</code>, <code>path_constrain</code></td>
+  </tr>
+  <tr>
+    <td><code>CCT</code></td>
+    <td>The full Condition Case Tree</td>
+    <td><code>root</code>, <code>MAX_LOOP_BOUND</code></td>
+  </tr>
+</table>
+
+<!-- ======================================================================== -->
+<h2 id="architecture">4. Architecture</h2>
+
+<pre><code>csc_engine/
+├── __init__.py          # Public API — <strong>all user-facing exports live here</strong>
+├── cct.py               # Core: Condition, ConditionResult, Node, CCT (~1070 lines)
+├── z3_helpers.py        # Z3 expression building + constraint solving
+├── execution_path.py    # Java trace → CSC condition sequence parsing
+├── java_exec.py         # Java compilation + execution via subprocess
+└── csc.py               # High-level orchestration (sequential CSC, batch CSC)
+
+java_bridge/             # Optional Java instrumentation (Maven)
+tests/                   # 24-test suite (run with: python3 tests/test_csc.py)
+examples/                # Usage examples + sample Java programs
+csc_tool.py              # All-in-one CLI: auto-instrument, compile, CSC loop</code></pre>
+
+<h3>Module Responsibilities</h3>
+
+<table>
+  <tr><th>Module</th><th>Responsibility</th></tr>
+  <tr><td><code>cct.py</code></td><td>
+    Core data structures, tree mutation (add, mark, promote, expand), CCT traversal (check_for_csc, discover_all_uncovered), DOT generation, pickle persistence
+  </td></tr>
+  <tr><td><code>z3_helpers.py</code></td><td>
+    Java expression → Z3 AST conversion (<code>java_expr_to_z3</code>), solver wrapper (<code>solver_check_z3</code>), value/range constraint helpers
+  </td></tr>
+  <tr><td><code>execution_path.py</code></td><td>
+    Parse instrumented Java stdout into CSC condition sequences, Weakest Precondition variable substitution, condition extraction
+  </td></tr>
+  <tr><td><code>java_exec.py</code></td><td>
+    Write Java source to disk, compile with <code>javac</code>, execute with <code>java -cp</code>, parse method signatures
+  </td></tr>
+  <tr><td><code>csc.py</code></td><td>
+    Sequential CSC loop (<code>generate_tcs_by_csc</code>), batch Phase 1 (<code>batch_discover</code>), batch Phase 3 (<code>batch_verify_and_merge</code>)
+  </td></tr>
+</table>
+
+<!-- ======================================================================== -->
+<h2 id="api-reference">5. API Reference</h2>
+
+<h3>5.1 CCT Construction &amp; Mutation</h3>
+
+<h4><code>CCT(use_bounded_range=False, range_bound=200, debug=False)</code> <span class="tag tag-class">class</span></h4>
+<p>Create a new Condition Case Tree.</p>
+<table>
+  <tr><th>Parameter</th><th>Type</th><th>Default</th><th>Description</th></tr>
+  <tr><td><code>use_bounded_range</code></td><td>bool</td><td>False</td><td>Enable Expanded CSC mode</td></tr>
+  <tr><td><code>range_bound</code></td><td>int</td><td>200</td><td>±bound for int variable range checks</td></tr>
+  <tr><td><code>debug</code></td><td>bool</td><td>False</td><td>Print verbose CSC traversal details</td></tr>
+</table>
+
+<p><strong>Class Attribute:</strong></p>
+<table>
+  <tr><th>Attribute</th><th>Value</th><th>Description</th></tr>
+  <tr><td><code>CCT.MAX_LOOP_BOUND</code></td><td>2</td><td>Maximum loop count before path truncation</td></tr>
+</table>
+
+<h4>Key Methods</h4>
+
+<p><code>CCT.add_sequence(sequence, test_case, is_expanded=False, skip_truncation=False, test_inputs=None)</code> <span class="tag tag-func">method</span></p>
+<p>Append a condition sequence to the CCT (Algorithm 1 from the paper).</p>
+<ul>
+  <li><code>sequence: List[ConditionResult]</code> — the condition sequence</li>
+  <li><code>test_case: str</code> — identifier (e.g. "tc_0")</li>
+  <li><code>is_expanded: bool</code> — mark nodes as created during expansion</li>
+  <li><code>skip_truncation: bool</code> — bypass MAX_LOOP_BOUND truncation</li>
+  <li><code>test_inputs: dict</code> — e.g. <code>{"x": 5}</code>, stored on the leaf node for display</li>
+</ul>
+
+<p><code>CCT.check_for_csc(var_types=None)</code> → <code>Optional[List[ConditionResult]]</code> <span class="tag tag-func">method</span></p>
+<p>DFS left-first search for the first uncovered branch. Returns the target sequence or <code>None</code> if CCT is full / not initialized.</p>
+
+<p><code>CCT.mark_infeasible(sequence)</code> <span class="tag tag-func">method</span></p>
+<p>Mark a proven-infeasible branch with <code>"X"</code> marker.</p>
+
+<p><code>CCT.construct_path_constraint(sequence)</code> → <code>str</code> <span class="tag tag-func">method</span></p>
+<p>Build the path constraint (logical && of all conditions) from a condition sequence.</p>
+
+<p><code>CCT.discover_all_uncovered(var_types)</code> → <code>List[dict]</code> <span class="tag tag-func">method</span></p>
+<p>Walk the entire CCT and find ALL uncovered branches at once. Each result dict has <code>idx</code>, <code>inputs</code>, and <code>debug_path</code>.</p>
+
+<p><code>CCT.print_tree()</code> <span class="tag tag-func">method</span></p>
+<p>Print the CCT structure to stdout (text representation).</p>
+
+<p><code>CCT.save_to_file(filepath)</code> / <code>CCT.load_from_file(filepath)</code> <span class="tag tag-func">method</span></p>
+<p>Persist/restore CCT via pickle. <code>load_from_file</code> handles backward compatibility with old pickle formats.</p>
+
+<p><code>CCT.save_dot(filepath)</code> / <code>CCT.to_dot(name="CCT")</code> <span class="tag tag-func">method</span></p>
+<p>Generate Graphviz DOT output. <code>save_dot</code> also attempts PNG rendering if <code>dot</code> is available.</p>
+
+<h3>5.2 Data Classes</h3>
+
+<h4><code>Condition(line_number, condition_string, input_constraint, loop_count=1)</code> <span class="tag tag-class">class</span></h4>
+<p>Frozen dataclass. Equality/hash is based <em>only</em> on <code>(condition_string, loop_count)</code>.</p>
+
+<h4><code>ConditionResult(condition, result)</code> <span class="tag tag-class">class</span></h4>
+<p>Frozen dataclass pairing a <code>Condition</code> with a <code>bool</code> result.</p>
+
+<h4><code>Result(status, counter_example, path_constrain, dt="", exec_time_ms=0, verify_time_ms=0)</code> <span class="tag tag-class">class</span></h4>
+<p>JSON-serializable result with <code>to_json()</code> and <code>from_json()</code> methods.</p>
+
+<h4>Status Codes</h4>
+<table>
+  <tr><th>Code</th><th>Meaning</th></tr>
+  <tr><td>0</td><td>SAT — test case found, counter_example contains Z3 model</td></tr>
+  <tr><td>1</td><td>INFEASIBLE — branch is UNSAT, marked in CCT</td></tr>
+  <tr><td>5</td><td>CCT_FULL — all branches covered</td></tr>
+  <tr><td>6</td><td>CCT_NOT_INITIALIZED — need bootstrap execution first</td></tr>
+</table>
+
+<h3>5.3 Path Parsing</h3>
+
+<h4><code>parse_path_info(path_info_list)</code> → <code>List[ConditionResult]</code> <span class="tag tag-func">function</span></h4>
+<p>Parse CSC path strings into ConditionResult objects. Expected format:</p>
+<pre><code>"condition_string,result_bool,input_constraint,loop_count"
+# Example: "(x >= 2),True,x >= 2 && y == 0,1"</code></pre>
+
+<h4><code>parse_execution_path(execution_output)</code> → <code>List[str]</code> <span class="tag tag-func">function</span></h4>
+<p>Extract execution path lines from instrumented Java program stdout.</p>
+
+<h4><code>execution_path_2_csc_path(execution_path, vars)</code> → <code>List[str]</code> <span class="tag tag-func">function</span></h4>
+<p>Convert a raw execution path into CSC condition sequences with loop counts and WP constraints.</p>
+
+<h4><code>get_ct_from_execution_path(execution_path)</code> → <code>str</code> <span class="tag tag-func">function</span></h4>
+<p>Build the path constraint from an execution path by walking in reverse.</p>
+
+<h4><code>exist_flag_in_path(execution_path)</code> → <code>bool</code> <span class="tag tag-func">function</span></h4>
+<p>Check if the danger <code>REP</code> flag appears in the execution path.</p>
+
+<h3>5.4 Z3 Helpers</h3>
+
+<h4><code>java_expr_to_z3(expr_str, var_types)</code> <span class="tag tag-func">function</span></h4>
+<p>Convert a Java-like boolean expression string to a Z3 expression. Handles:</p>
+<ul>
+  <li>Logical operators: <code>&&</code> → And, <code>||</code> → Or, <code>!</code> → Not</li>
+  <li>Type mapping: <code>int</code> → BitVec(32), <code>float/double</code> → Real, <code>boolean</code> → Bool</li>
+  <li>Char literals: <code>'c'</code> → BitVecVal(ord(c), 32)</li>
+  <li>Type casts stripped: <code>(int)</code>, <code>(long)</code>, <code>(short)</code>, <code>(byte)</code>, <code>(char)</code></li>
+</ul>
+
+<h4><code>solver_check_z3(z3_expr, vars_types=None)</code> → <code>str</code> <span class="tag tag-func">function</span></h4>
+<p>Solve a Z3 expression. Returns model string (e.g. <code>"[n=10, i=5]"</code>) or <code>"OK"</code> if UNSAT.</p>
+
+<h4><code>parse_result(z3_result_str)</code> → <code>dict</code> <span class="tag tag-func">function</span></h4>
+<p>Parse Z3 model string into <code>{"var_name": "value", ...}</code> dict.</p>
+
+<h4><code>add_value_constraints(logic_expr, var_types)</code> → <code>str</code> <span class="tag tag-func">function</span></h4>
+<p>Add global domain bounds: int ∈ [-32768, 32767], char ∈ [32, 126].</p>
+
+<h4><code>add_bounded_range_constraints(logic_expr, var_types, bound=200)</code> → <code>str</code> <span class="tag tag-func">function</span></h4>
+<p>Add tight bounded-range constraints for int variables: <code>[-bound, bound]</code>.</p>
+
+<h3>5.5 High-Level Orchestration</h3>
+
+<h4><code>generate_tcs_by_csc(program, session_id="default", use_expanded=False)</code> → <code>Result</code> <span class="tag tag-func">function</span></h4>
+<p><strong>Sequential CSC:</strong> Find one uncovered branch at a time, Z3-solve for inputs. Call repeatedly until status 5 (CCT_FULL) or 6 (CCT_NOT_INITIALIZED).</p>
+
+<h4><code>batch_discover(program, session_id="default", use_expanded=False)</code> → <code>dict</code> <span class="tag tag-func">function</span></h4>
+<p><strong>Phase 1:</strong> Find ALL uncovered branches at once. Returns <code>{"status": "ok", "branches": [...], "cct_full": bool}</code>.</p>
+
+<h4><code>batch_verify_and_merge(program, T, D, branches, var_types, session_id="default", use_expanded=False, max_workers=4)</code> → <code>List[dict]</code> <span class="tag tag-func">function</span></h4>
+<p><strong>Phase 3:</strong> Parallel compile+execute, sequential CCT merge + Z3 verify.</p>
+
+<h3>5.6 Java Execution</h3>
+
+<h4><code>run_java_code(java_code, timeout_seconds=20)</code> <span class="tag tag-func">function</span></h4>
+<p>Compile and execute a Java program. Returns subprocess <code>CompletedProcess</code>.</p>
+
+<h4><code>parse_top_level_md_def(java_code)</code> → <code>dict</code> <span class="tag tag-func">function</span></h4>
+<p>Parse variable type declarations from the top-level method in Java code.</p>
+
+<h4><code>parse_class_name(java_code)</code> → <code>str</code> <span class="tag tag-func">function</span></h4>
+<p>Extract class name with access modifiers from Java source.</p>
+
+<h3>5.7 Constants</h3>
+<table>
+  <tr><th>Constant</th><th>Value</th><th>Description</th></tr>
+  <tr><td><code>MAX_LOOP_BOUND</code></td><td>2</td><td>Max loop count before path truncation</td></tr>
+  <tr><td><code>INFEASIBLE_MARKER</code></td><td>"X"</td><td>Leaf marker for infeasible branches</td></tr>
+  <tr><td><code>RANGE_EXCLUDED_MARKER</code></td><td>"RANGE_EXCLUDED"</td><td>Leaf marker for out-of-range branches</td></tr>
+  <tr><td><code>CCT_NOT_INITIALIZED</code></td><td>6</td><td>Status code: CCT has no root node</td></tr>
+</table>
+
+<!-- ======================================================================== -->
+<h2 id="workflows">6. Workflows</h2>
+
+<h3>6.1 Sequential CSC (one branch at a time)</h3>
+
+<p>The original algorithm. Call <code>generate_tcs_by_csc</code> in a loop until the CCT is full:</p>
+
+<pre><code>from csc_engine import generate_tcs_by_csc, CCT_NOT_INITIALIZED
+
+program = open("MyClass.java").read()
+session = "my_session"
+
+while True:
+    result = generate_tcs_by_csc(program, session_id=session, use_expanded=True)
+
+    if result.status == 6:  # CCT_NOT_INITIALIZED — need bootstrap
+        # Run the program once with default inputs to populate the CCT
+        # Then call generate_tcs_by_csc again
+        break
+
+    if result.status == 0:  # SAT — test case found
+        print(f"New inputs: {result.counter_example}")
+        # Execute the program with these inputs, get the execution path,
+        # add it to the CCT, then loop again
+        break
+
+    if result.status == 1:  # INFEASIBLE
+        print("Branch marked infeasible, continue...")
+        continue
+
+    if result.status == 5:  # CCT_FULL
+        print("All branches covered!")
+        break</code></pre>
+
+<h3>6.2 Batch CSC (three-phase)</h3>
+
+<p>For faster throughput, use the batch pipeline:</p>
+
+<ol>
+  <li><strong>Phase 1</strong> — <code>batch_discover</code>: Find ALL uncovered branches</li>
+  <li><strong>Phase 2</strong> (manual) — Generate main methods for each branch</li>
+  <li><strong>Phase 3</strong> — <code>batch_verify_and_merge</code>: Parallel execute + merge</li>
+</ol>
+
+<pre><code>from csc_engine import batch_discover, batch_verify_and_merge
+from csc_engine.java_exec import parse_top_level_md_def
+
+program = open("MyClass.java").read()
+var_types = parse_top_level_md_def(program)
+
+# Phase 1: discover
+discovery = batch_discover(program, session_id="batch1", use_expanded=True)
+print(f"Found {len(discovery['branches'])} uncovered branches")
+
+# Build main methods for each branch (your code)
+for b in discovery["branches"]:
+    b["main_method"] = build_main_method(b["inputs"])  # your helper
+
+# Phase 3: verify and merge
+T = "true"           # precondition
+D = "divisor != 0"   # danger condition (optional safety property)
+results = batch_verify_and_merge(
+    program, T, D, discovery["branches"], var_types,
+    session_id="batch1", max_workers=4
+)
+for r in results:
+    if r["status"] == 2:
+        print(f"Branch {r['idx']}: COUNTEREXAMPLE = {r['counterexample']}")
+    else:
+        print(f"Branch {r['idx']}: SAFE")</code></pre>
+
+<h3>6.3 Building from Execution Traces (Python-Only)</h3>
+
+<p>You don't need Java at all — build CCTs directly from CSC path strings:</p>
+
+<pre><code>from csc_engine import CCT, parse_path_info, java_expr_to_z3, solver_check_z3
+
+cct = CCT(use_bounded_range=True, range_bound=200)
+var_types = {"n": "int", "return_value": "int"}
+
+# Add paths as they are explored
+cct.add_sequence(parse_path_info([
+    "n &lt;= 1,False,!(n &lt;= 1),1",
+    "i &gt; 1,True,i &gt; 1,1",
+]), "tc_0")
+
+# Find uncovered branches and Z3-solve
+target = cct.check_for_csc(var_types)
+while target:
+    pc = cct.construct_path_constraint(target)
+    from csc_engine import add_value_constraints
+    z3_expr = java_expr_to_z3(add_value_constraints(pc, var_types), var_types)
+    result = solver_check_z3(z3_expr, var_types)
+    if result == "OK":
+        cct.mark_infeasible(target)
+    else:
+        print(f"Inputs for next path: {result}")
+        # Execute program with those inputs, get new path, add to CCT...
+        break
+    target = cct.check_for_csc(var_types)</code></pre>
+
+<!-- ======================================================================== -->
+<h2 id="java-bridge">7. Java Instrumentation Bridge</h2>
+
+<p>
+  The <code>java_bridge/</code> directory contains a Maven project that instruments Java source code
+  with print statements at every condition, loop, and assignment point. The Python side then
+  parses these print statements to extract execution paths.
+</p>
+
+<h3>7.1 Execution Path Format</h3>
+<p>Instrumented Java programs emit stdout in this format:</p>
+<pre><code>Function input &lt;type&gt; parameter &lt;name&gt; = &lt;value&gt;
+&lt;var&gt; = &lt;value&gt;, current value of &lt;var&gt;: &lt;actual&gt;
+Evaluating if condition: &lt;cond&gt; is evaluated as: &lt;true|false&gt;
+Entering loop with condition: &lt;cond&gt; is evaluated as: true
+Exiting loop, condition no longer holds: &lt;cond&gt; is evaluated as: false
+Entering forloop with condition: &lt;cond&gt; is evaluated as: true
+Exiting forloop, condition no longer holds: &lt;cond&gt; is evaluated as: false
+Under condition &lt;var&gt; = &lt;value&gt;, condition is : &lt;cond&gt;
+PARAM_MAP: &lt;callerVar&gt; -&gt; &lt;calleeParam&gt;, current value of...
+RETURN_VALUE: &lt;method&gt;() = &lt;expr&gt;, current value of return_value : ...
+NP detecting: &lt;var&gt; = &lt;true|false&gt;
+REP                          # danger flag marker</code></pre>
+
+<h3>7.2 Writing Instrumented Java Programs</h3>
+<p>You can manually instrument Java programs by following the print format. See the sample:</p>
+<pre><code>// From examples/sample_programs/LargestProperDivisor.java
+System.out.println("Function input int parameter n = " + n);
+System.out.println("Evaluating if condition: n &lt;= 1 is evaluated as: " + (n &lt;= 1));
+System.out.println("i = " + i + ", current value of i: " + i);
+System.out.println("return_value = " + return_value + ", current value of return_value: " + return_value);
+System.out.println("RETURN_VALUE: largestProperDivisor() = " + result);</code></pre>
+
+<div class="note">
+  <strong>Multi-method support:</strong> The <code>PARAM_MAP</code> and <code>RETURN_VALUE</code>
+  patterns enable tracking across method calls. The WP substitution engine resolves cross-method
+  variable bindings when building path constraints.
+</div>
+
+<!-- ======================================================================== -->
+<h2 id="z3-solving">8. Z3 Constraint Solving</h2>
+
+<h3>8.1 Type Mapping</h3>
+<table>
+  <tr><th>Java Type</th><th>Z3 Sort</th><th>Domain Constraints</th></tr>
+  <tr><td><code>int</code></td><td>BitVec(32)</td><td>[-32768, 32767] (value) / [-bound, bound] (bounded-range)</td></tr>
+  <tr><td><code>float</code>, <code>double</code></td><td>Real</td><td>Unbounded</td></tr>
+  <tr><td><code>boolean</code></td><td>Bool</td><td>True / False</td></tr>
+  <tr><td><code>char</code></td><td>BitVec(32)</td><td>[32, 126] (printable ASCII)</td></tr>
+  <tr><td><code>String</code>, <code>List</code>, <code>Map</code>, etc.</td><td>—</td><td>Skipped (not modeled)</td></tr>
+</table>
+
+<h3>8.2 Solver Configuration</h3>
+<ul>
+  <li>Timeout: 5 seconds per query (<code>solver.set("timeout", 5000)</code>)</li>
+  <li>Model completion enabled for Bool variables</li>
+  <li>Signed interpretation for int/char BitVec values</li>
+</ul>
+
+<h3>8.3 Expression Conversion Details</h3>
+<pre><code># Java → Python AST → Z3
+"x &gt; 5 && y &lt; 10"
+# 1. Replace: "x &gt; 5 and y &lt; 10"
+# 2. AST parse → BoolOp(And, [Compare(x, Gt, 5), Compare(y, Lt, 10)])
+# 3. Z3: And(x &gt; 5, y &lt; 10)</code></pre>
+
+<!-- ======================================================================== -->
+<h2 id="visualization">9. CCT Visualization</h2>
+
+<h3>9.1 Text Output</h3>
+<p>Use <code>cct.print_tree()</code> for a quick text representation:</p>
+<pre><code>cct.print_tree()
+# --- Current CCT Structure ---
+#   [Config: use_bounded_range=True, range_bound=200]
+# [NODE] Condition: n &lt;= 1 @L1 (WP: !(n &lt;= 1), Cnt: 1)
+#   (F) -&gt;
+#   |   [NODE] Condition: i &gt; 1 @L1 (WP: i &gt; 1, Cnt: 1)
+#   |     (T) -&gt;
+#   |     |   [LEAF] Cases: {'tc_0'}
+#   |     (F) -&gt;
+#   |     |   {Ø}
+#   (T) -&gt;
+#   |   {Ø}
+# -----------------------------</code></pre>
+
+<h3>9.2 Graphviz DOT / PNG</h3>
+<pre><code>cct.save_dot("cct.dot")  # writes DOT file, auto-renders PNG if `dot` is available</code></pre>
+
+<p>Color legend:</p>
+<table>
+  <tr><th>Color</th><th>Meaning</th></tr>
+  <tr><td style="background:#e8f5e9">Green</td><td>Covered leaf (has test cases)</td></tr>
+  <tr><td style="background:#ffebee">Red</td><td>Infeasible leaf (X)</td></tr>
+  <tr><td style="background:#fff9c4">Yellow</td><td>Out-of-Range leaf</td></tr>
+  <tr><td style="background:#fff3e0">Orange</td><td>Truncated leaf (MAX_LOOP_BOUND exceeded)</td></tr>
+  <tr><td style="background:#e3f2fd">Blue</td><td>Expanded node</td></tr>
+  <tr><td style="background:#eeeeee">Gray dashed</td><td>Uncovered (empty)</td></tr>
+</table>
+
+<h3>9.3 Persistence</h3>
+<p>CCTs can be saved and loaded across sessions:</p>
+<pre><code>cct.save_to_file("cct.pkl")
+cct = CCT.load_from_file("cct.pkl")  # handles old pickle format upgrades</code></pre>
+
+<!-- ======================================================================== -->
+<h2 id="configuration">10. Configuration Reference</h2>
+
+<h3>10.1 CCT Modes</h3>
+
+<table>
+  <tr><th>Scenario</th><th>Recommended Config</th></tr>
+  <tr><td>Simple programs, few loops</td><td><code>CCT(use_bounded_range=False)</code></td></tr>
+  <tr><td>Loops with small integer ranges</td><td><code>CCT(use_bounded_range=True, range_bound=200)</code></td></tr>
+  <tr><td>Loops with large integer ranges</td><td><code>CCT(use_bounded_range=True, range_bound=1000)</code></td></tr>
+  <tr><td>Debugging / understanding CSC traversal</td><td><code>CCT(debug=True)</code></td></tr>
+</table>
+
+<h3>10.2 Session Management</h3>
+<p>All orchestration functions accept a <code>session_id</code> parameter for CCT isolation:</p>
+<pre><code># Each session gets its own CCT in csc_tmp/{session_id}/{ClassName}/
+generate_tcs_by_csc(program, session_id="experiment_1")
+generate_tcs_by_csc(program, session_id="experiment_2")  # independent CCT</code></pre>
+
+<h3>10.3 Threading</h3>
+<p><code>batch_verify_and_merge</code> uses <code>max_workers</code> (default 4) for parallel compile+execute. Each thread gets its own temp directory at <code>dataset/runnable/{session_id}/t{thread_id}/</code>.</p>
+
+<h3>10.4 Directory Layout</h3>
+<table>
+  <tr><th>Path</th><th>Purpose</th></tr>
+  <tr><td><code>csc_tmp/{session_id}/{ClassName}/</code></td><td>CCT pickle and DOT files</td></tr>
+  <tr><td><code>dataset/runnable/{session_id}/t{idx}/</code></td><td>Per-thread compiled Java class files</td></tr>
+  <tr><td><code>dataset/runnable/</code></td><td>Default directory for <code>run_java_code</code></td></tr>
+</table>
+
+<!-- ======================================================================== -->
+<h2 id="examples">11. Complete Examples</h2>
+
+<h3>11.1 Python-Only CCT Construction</h3>
+<pre><code>#!/usr/bin/env python3
+"""Build a CCT from CSC path strings and find uncovered branches."""
+from csc_engine import (
+    CCT, Condition, ConditionResult, parse_path_info,
+    java_expr_to_z3, solver_check_z3, add_value_constraints,
+)
+
+cct = CCT(use_bounded_range=True, range_bound=200)
+
+# Simulate paths through: if (n &lt;= 1) return -1; while (i &gt; 1) { ... }
+path_tc0 = [
+    "n &lt;= 1,False,!(n &lt;= 1),1",
+    "i &gt; 1,True,i &gt; 1,1",
+    "n % i == 0,True,n % i == 0,1",
+]
+cct.add_sequence(parse_path_info(path_tc0), "tc_n=6")
+
+path_tc1 = [
+    "n &lt;= 1,False,!(n &lt;= 1),1",
+    "i &gt; 1,True,i &gt; 1,1",
+    "n % i == 0,False,!(n % i == 0),1",
+    "i &gt; 1,False,!(i &gt; 1),2",
+]
+cct.add_sequence(parse_path_info(path_tc1), "tc_n=5")
+
+cct.print_tree()
+
+# Find and solve
+var_types = {"n": "int", "return_value": "int"}
+target = cct.check_for_csc(var_types)
+if target:
+    pc = cct.construct_path_constraint(target)
+    bounded = add_value_constraints(pc, var_types)
+    z3_expr = java_expr_to_z3(bounded, var_types)
+    result = solver_check_z3(z3_expr, var_types)
+    print(f"Z3 model: {result}")
+
+cct.save_dot("example_cct.dot")</code></pre>
+
+<h3>11.2 Batch Discovery + Verification</h3>
+<pre><code>#!/usr/bin/env python3
+"""Full batch CSC pipeline."""
+from csc_engine import batch_discover, batch_verify_and_merge
+from csc_engine.java_exec import parse_top_level_md_def
+
+program = open("examples/sample_programs/LargestProperDivisor.java").read()
+var_types = parse_top_level_md_def(program)
+
+# Phase 1: Find all uncovered branches
+discovery = batch_discover(program, session_id="demo", use_expanded=True)
+print(f"Found {len(discovery['branches'])} uncovered branches")
+
+# Build main methods for each branch
+for b in discovery["branches"]:
+    inputs = b["inputs"]
+    # Build a main method that calls the target with these args
+    args = ", ".join(str(v) for v in inputs.values())
+    b["main_method"] = f'public static void main(String[] args) {{\n'
+    b["main_method"] += f'    int r = largestProperDivisor({args});\n'
+    b["main_method"] += f'    System.out.println("RETURN_VALUE: largestProperDivisor() = " + r);\n'
+    b["main_method"] += f'}}'
+
+# Phase 3: Execute and merge
+results = batch_verify_and_merge(
+    program,
+    T="true",
+    D="true",
+    branches=discovery["branches"],
+    var_types=var_types,
+    session_id="demo",
+    max_workers=4,
+)
+for r in results:
+    status = "SAFE" if r["status"] == 0 else f"CE: {r['counterexample']}"
+    print(f"  Branch {r['idx']}: {status}")</code></pre>
+
+<!-- ======================================================================== -->
+<h2 id="cli-tool">12. CLI Tool: csc_tool.py</h2>
+
+<p>
+  <code>csc_tool.py</code> automates the entire pipeline: instrument, compile, bootstrap, and CSC loop.
+  It uses the Java bridge JAR for auto-instrumentation, then drives the CSC engine to discover all branches.
+</p>
+
+<h3>12.1 Prerequisites</h3>
+<pre><code># One-time setup: build the Java bridge JAR
+cd java_bridge &amp;&amp; mvn clean package &amp;&amp; cd ..
+# Creates: java_bridge/target/csc-bridge-0.1.0-jar-with-dependencies.jar</code></pre>
+
+<h3>12.2 Usage</h3>
+<pre><code>python3 csc_tool.py &lt;path/to/MyClass.java&gt; [options]
+
+Options:
+  --mode MODE           original | expanded (default: expanded)
+  --range-bound N       Bounded range for expanded mode (default: 200)
+  --bootstrap VAL       Bootstrap input — "var1=5,var2=10"
+  --max-iter N          Max CSC iterations (default: 30)
+  --no-auto-instrument  Skip instrumentation (file already instrumented)
+  --session NAME        Session ID for CCT isolation
+  --output FILE         Write generated test cases as JSON
+  --keep-artifacts      Don't clean up temp files
+  -h, --help            Show help</code></pre>
+
+<h3>12.3 Examples</h3>
+<pre><code># Basic: auto-instrument + full CSC loop
+python3 csc_tool.py dataset/CSC_V2_dataset/Try1.java
+
+# Custom bootstrap, more iterations
+python3 csc_tool.py MyClass.java --bootstrap "x=42" --max-iter 50
+
+# Original CSC mode (no expansion)
+python3 csc_tool.py MyClass.java --mode original
+
+# Already-instrumented file (skip auto-instrument)
+python3 csc_tool.py MyInstrumented.java --no-auto-instrument
+
+# Save results to JSON
+python3 csc_tool.py MyClass.java --output results.json</code></pre>
+
+<h3>12.4 Output</h3>
+<p>The tool prints per-iteration progress, the final CCT tree (with inputs in leaf nodes), a test case summary table, and saves a DOT file for visualization:</p>
+<pre><code>Generated Test Cases:
+---------------------------------------------
+  [BOOTSTRAP]  bootstrap(x=5)
+  tc_03  [SAT]  x=0
+  tc_04  [SAT]  x=6
+  [INFEASIBLE]
+
+CCT visualization:
+  DOT: csc_tmp/try1/Try1/Try1_cct.dot
+  (render with: dot -Tpng csc_tmp/try1/Try1/Try1_cct.dot -o cct.png)</code></pre>
+
+<h3 id="cli-update">12.5 Updating the Tool After Code Changes</h3>
+
+<p>Depending on which part of the project you modify, different steps are needed:</p>
+
+<table>
+  <tr><th>What Changed</th><th>What to Do</th></tr>
+  <tr>
+    <td>Python code in <code>csc_engine/</code></td>
+    <td>Nothing. Changes take effect immediately (editable install: <code>pip install -e .</code>).</td>
+  </tr>
+  <tr>
+    <td>Java bridge code in <code>java_bridge/src/</code></td>
+    <td>Rebuild the JAR:<br><code>cd java_bridge &amp;&amp; mvn clean package</code><br>The fat JAR is auto-discovered by <code>csc_tool.py</code> — no path changes needed.</td>
+  </tr>
+  <tr>
+    <td>Both Python and Java</td>
+    <td>Rebuild the JAR only. Python changes are live.</td>
+  </tr>
+  <tr>
+    <td><code>csc_tool.py</code> itself</td>
+    <td>Nothing — it's a standalone script, changes take effect on next run.</td>
+  </tr>
+  <tr>
+    <td>Dependencies (<code>pyproject.toml</code>)</td>
+    <td>Reinstall:<br><code>pip install -e .</code></td>
+  </tr>
+  <tr>
+    <td>Tests (<code>tests/test_csc.py</code>)</td>
+    <td>Run to verify:<br><code>python3 tests/test_csc.py</code></td>
+  </tr>
+</table>
+
+<div class="note">
+  <strong>Rule of thumb:</strong> If you edited anything in <code>java_bridge/src/</code>, you must
+  rebuild the JAR. For all Python changes, just re-run — no build step needed.
+</div>
+
+<!-- ======================================================================== -->
+<h2 id="faq">13. FAQ</h2>
+
+<h3>Q: What's the difference between branch coverage and CSC?</h3>
+<p>
+  Branch coverage checks each <em>static</em> branch (the True and False sides of every if/while).
+  CSC checks each <em>dynamic</em> occurrence of a condition along execution paths, distinguished by
+  loop count. This means <code>i &gt; 1</code> in iteration 1 and <code>i &gt; 1</code> in iteration 2
+  are treated as separate conditions, providing deeper coverage than branch coverage but avoiding
+  full path explosion.
+</p>
+
+<h3>Q: When should I use Expanded CSC over Original CSC?</h3>
+<p>
+  Use Expanded CSC when your program has loops where the number of iterations depends on
+  integer inputs within a known range. The bounded-range check prevents infinite loop unrolling
+  while still exploring meaningful variations. Use Original CSC for programs where loop
+  iterations are fixed or don't depend on input values in interesting ways.
+</p>
+
+<h3>Q: Why does path truncation happen?</h3>
+<p>
+  When a condition's <code>loop_count</code> exceeds <code>MAX_LOOP_BOUND</code> (2), the path
+  is cut and stored as a truncated leaf. This prevents the CCT from growing unboundedly for
+  programs with many loop iterations. In Expanded CSC mode, truncated leaves can be "promoted"
+  to internal nodes if in-range Z3 solutions exist for continuing exploration.
+</p>
+
+<h3>Q: How do I interpret the DOT visualization?</h3>
+<ul>
+  <li>Internal nodes show <code>(loop_count) condition_string</code> plus the WP constraint</li>
+  <li>Solid green edges = True branch; dashed red edges = False branch</li>
+  <li>Truncated leaves (orange) mean the path was cut at MAX_LOOP_BOUND</li>
+  <li>Expanded nodes/leaves (blue) were created during bounded-range expansion</li>
+  <li>Infeasible leaves (red) were proven UNSAT by Z3</li>
+</ul>
+
+<h3>Q: Can I use the CSC engine without Java?</h3>
+<p>
+  Yes. The core CCT data structure and CSC algorithms are language-agnostic. You can build CCTs
+  directly from CSC path strings (see <a href="#examples">Section 11.1</a>). The Java bridge is
+  optional and only needed when you want to automatically instrument and execute Java programs.
+</p>
+
+<h3>Q: What happens when Z3 returns "OK"?</h3>
+<p>
+  "OK" means UNSAT — the path constraint has no satisfying assignment. The branch is then
+  marked as infeasible (<code>"X"</code>) in the CCT, which prevents the algorithm from trying
+  to explore it again.
+</p>
+
+<h3>Q: Why do some conditions appear with "!(...)" wrapping in the trace but not in the CCT?</h3>
+<p>
+  The Java auto-instrumenter synthesizes negated conditions like <code>!(x &lt; 0)</code> for the else-
+  branch of an if-statement. The CSC engine normalizes these back to their original form
+  (<code>x &lt; 0</code>) with the result flipped, so that both the if-true and if-false paths use
+  the same condition string in the CCT. This ensures ancestor-loop matching works correctly.
+</p>
+
+<h3>Q: How are multi-method programs handled?</h3>
+<p>
+  The <code>PARAM_MAP</code> mechanism in execution traces records how caller arguments map to
+  callee parameters. The WP substitution engine resolves these bindings to build correct path
+  constraints that span method call boundaries.
+</p>
+
+<hr>
+
+<p style="text-align: center; color: #888; font-size: 0.85em;">
+  CSC Engine v0.1.0 &nbsp;|&nbsp;
+  <a href="https://github.com/anthropics/claude-code">Built with Claude Code</a>
+</p>
+
+</body>
+</html>

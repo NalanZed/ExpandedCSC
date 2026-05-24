@@ -1,0 +1,12 @@
+csc_tmp/
+dataset/
+csc_engine.egg-info/
+__pycache__/
+*.pyc
+*.class
+*.dot
+*.png
+.pytest_cache/
+.DS_Store
+.idea/
+java_bridge/target/
